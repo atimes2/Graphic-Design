@@ -1,6 +1,27 @@
 // Spotify Authorization Code + PKCE, entirely in the browser. No server, no secret.
 // Tokens live in localStorage on this device only.
 
+import { ls } from "./config";
+
+// sessionStorage can throw too (sandboxed frames); a failed write just means login can't start there.
+const ss = {
+  get: (k: string) => {
+    try {
+      return sessionStorage.getItem(k);
+    } catch {
+      return null;
+    }
+  },
+  set: (k: string, v: string) => sessionStorage.setItem(k, v),
+  remove: (k: string) => {
+    try {
+      sessionStorage.removeItem(k);
+    } catch {
+      /* ignore */
+    }
+  },
+};
+
 const SCOPES = ["user-read-private", "user-top-read", "user-read-recently-played", "user-read-currently-playing"];
 
 const K = {
@@ -18,11 +39,11 @@ interface StoredToken {
 }
 
 export function getClientId(): string {
-  return (import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined)?.trim() || localStorage.getItem(K.clientId) || "";
+  return (import.meta.env.VITE_SPOTIFY_CLIENT_ID as string | undefined)?.trim() || ls.get(K.clientId) || "";
 }
 
 export function setClientId(id: string) {
-  localStorage.setItem(K.clientId, id.trim());
+  ls.set(K.clientId, id.trim());
 }
 
 export function clientIdFromEnv(): boolean {
@@ -62,8 +83,8 @@ export async function beginLogin() {
   }
   const verifier = randomString(64);
   const state = randomString(16);
-  sessionStorage.setItem(K.verifier, verifier);
-  sessionStorage.setItem(K.state, state);
+  ss.set(K.verifier, verifier);
+  ss.set(K.state, state);
   const params = new URLSearchParams({
     client_id: clientId,
     response_type: "code",
@@ -84,13 +105,13 @@ function saveToken(json: { access_token: string; refresh_token?: string; expires
     expires_at: Date.now() + (json.expires_in - 60) * 1000,
     scope: json.scope,
   };
-  localStorage.setItem(K.token, JSON.stringify(t));
+  ls.set(K.token, JSON.stringify(t));
   return t;
 }
 
 function readToken(): StoredToken | null {
   try {
-    const raw = localStorage.getItem(K.token);
+    const raw = ls.get(K.token);
     return raw ? (JSON.parse(raw) as StoredToken) : null;
   } catch {
     return null;
@@ -114,10 +135,10 @@ export async function handleCallback(): Promise<string | null> {
     clean();
     return error === "access_denied" ? "You cancelled the Spotify login." : `Spotify said: ${error}`;
   }
-  const expected = sessionStorage.getItem(K.state);
-  const verifier = sessionStorage.getItem(K.verifier);
-  sessionStorage.removeItem(K.state);
-  sessionStorage.removeItem(K.verifier);
+  const expected = ss.get(K.state);
+  const verifier = ss.get(K.verifier);
+  ss.remove(K.state);
+  ss.remove(K.verifier);
   clean();
   if (!verifier || !state || state !== expected) return "Login expired or came from another tab — please try again.";
 
@@ -155,7 +176,7 @@ async function refresh(t: StoredToken): Promise<StoredToken | null> {
   });
   if (!res.ok) {
     // Refresh tokens expire (Spotify caps their lifetime); force a fresh login.
-    localStorage.removeItem(K.token);
+    ls.remove(K.token);
     return null;
   }
   return saveToken(await res.json(), t.refresh_token);
@@ -176,5 +197,5 @@ export function isLoggedIn(): boolean {
 }
 
 export function logout() {
-  localStorage.removeItem(K.token);
+  ls.remove(K.token);
 }

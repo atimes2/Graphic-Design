@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { getClientId, handleCallback, isLoggedIn, logout as authLogout } from "./auth";
+import { DEMO_ONLY, ls } from "./config";
 import { allPlays, getKV } from "./db";
 import { demoApi, demoWorld } from "./demo";
 import { clearApiCache, spotify, SpotifyError, type SpotifyClient } from "./spotify";
@@ -39,12 +40,13 @@ const Ctx = createContext<Store | null>(null);
 
 const DEMO_FLAG = "spins.demo";
 const MIN_MS = "spins.minMs";
+const isDemoFlag = () => DEMO_ONLY || ls.get(DEMO_FLAG) === "1";
 
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [mode, setMode] = useState<Mode>("loading");
   const [plays, setPlays] = useState<Play[]>([]);
   const [playsLoaded, setPlaysLoaded] = useState(false);
-  const [minMs, setMinMsState] = useState(() => Number(localStorage.getItem(MIN_MS) ?? 30_000));
+  const [minMs, setMinMsState] = useState(() => Number(ls.get(MIN_MS) ?? 30_000));
   const [sync, setSync] = useState<SyncState>({ running: false });
   const [authError, setAuthError] = useState<string | null>(null);
   const syncing = useRef(false);
@@ -52,7 +54,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const api = mode === "demo" ? (demoApi as SpotifyClient) : spotify;
 
   const reloadPlays = useCallback(async () => {
-    if (localStorage.getItem(DEMO_FLAG) === "1") {
+    if (isDemoFlag()) {
       setPlays(demoWorld().plays);
     } else {
       setPlays(dedupe(await allPlays()));
@@ -61,7 +63,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const syncNow = useCallback(async () => {
-    if (syncing.current || localStorage.getItem(DEMO_FLAG) === "1" || !isLoggedIn()) return;
+    if (syncing.current || isDemoFlag() || !isLoggedIn()) return;
     syncing.current = true;
     setSync((s) => ({ ...s, running: true, error: undefined }));
     try {
@@ -80,9 +82,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   // Boot: finish an OAuth redirect if there is one, then pick a mode.
   useEffect(() => {
     (async () => {
+      if (DEMO_ONLY) {
+        setMode("demo");
+        await reloadPlays();
+        return;
+      }
       const err = await handleCallback().catch((e: Error) => e.message);
       if (err) setAuthError(err);
-      if (localStorage.getItem(DEMO_FLAG) === "1") setMode("demo");
+      if (isDemoFlag()) setMode("demo");
       else if (isLoggedIn() && getClientId()) setMode("live");
       else setMode("onboarding");
       const last = await getKV<number>("sync.lastRun");
@@ -112,20 +119,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       playsLoaded,
       minMs,
       setMinMs: (ms) => {
-        localStorage.setItem(MIN_MS, String(ms));
+        ls.set(MIN_MS, String(ms));
         setMinMsState(ms);
       },
       sync,
       syncNow,
       reloadPlays,
       enterDemo: () => {
-        localStorage.setItem(DEMO_FLAG, "1");
+        ls.set(DEMO_FLAG, "1");
         clearApiCache();
         setMode("demo");
         reloadPlays();
       },
       exitDemo: () => {
-        localStorage.removeItem(DEMO_FLAG);
+        if (DEMO_ONLY) return;
+        ls.remove(DEMO_FLAG);
         clearApiCache();
         setMode(isLoggedIn() && getClientId() ? "live" : "onboarding");
         reloadPlays();

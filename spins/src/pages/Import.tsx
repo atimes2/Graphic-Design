@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { IconUpload } from "../components/icons";
 import { ErrorNotice, PageHead, SectionHead, Stat } from "../components/ui";
+import { DEMO_ONLY } from "../lib/config";
 import { addPlays, clearPlays } from "../lib/db";
 import { date, num, plural } from "../lib/format";
 import { parseFiles, type ImportResult } from "../lib/importer";
@@ -25,7 +26,7 @@ export function ImportPage() {
   async function run(files: File[]) {
     if (!files.length) return;
     if (mode === "demo") {
-      setStatus({ kind: "error", message: "You're in demo mode. Leave the demo (Settings) to import your own history." });
+      setStatus({ kind: "error", message: DEMO_ONLY ? "This is the demo, so imports are switched off. Run Spins with your own Spotify app to import your history." : "You're in demo mode. Leave the demo (Settings) to import your own history." });
       return;
     }
     try {

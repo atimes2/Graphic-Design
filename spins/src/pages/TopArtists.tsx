@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { Champion, Empty, ErrorNotice, ListSkeleton, PageHead, RankList, Segmented, Tiles, artistPath, type RankItem } from "../components/ui";
+import { ls } from "../lib/config";
 import { pickImage } from "../lib/enrich";
 import { isApiRange, rangeLabel, useLocalPlays, useRange, useRangeOptions } from "../lib/ranges";
 import { indexByKey, movement, topArtists } from "../lib/stats";
@@ -12,9 +13,9 @@ type View = "grid" | "list";
 export function TopArtistsPage() {
   const [range, setRange] = useRange();
   const options = useRangeOptions();
-  const [view, setView] = useState<View>(() => (localStorage.getItem("spins.artistView") as View) || "grid");
+  const [view, setView] = useState<View>(() => (ls.get("spins.artistView") as View) || "grid");
   const changeView = (v: View) => {
-    localStorage.setItem("spins.artistView", v);
+    ls.set("spins.artistView", v);
     setView(v);
   };
   return (

@@ -1,10 +1,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
+import { DEMO_ONLY } from "../lib/config";
 import { pickImage } from "../lib/enrich";
 import { ago } from "../lib/format";
 import { useStore } from "../lib/store";
 import type { NowPlaying as NowPlayingT } from "../lib/types";
 import { Artwork } from "./Artwork";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { BrandMark, IconAlbum, IconArtist, IconChart, IconClock, IconGenre, IconHome, IconSettings, IconTrack, IconUpload } from "./icons";
 import { trackPath } from "./ui";
 
@@ -101,7 +103,7 @@ export function Layout({ children }: { children: ReactNode }) {
         </nav>
         <div className="sidebar-foot">
           <SyncLine />
-          {mode === "demo" && (
+          {mode === "demo" && !DEMO_ONLY && (
             <button className="btn small ghost" onClick={exitDemo}>
               Leave demo
             </button>
@@ -118,7 +120,7 @@ export function Layout({ children }: { children: ReactNode }) {
           <div className="spacer" />
           <NowPlaying />
         </div>
-        {children}
+        <ErrorBoundary resetKey={pathname}>{children}</ErrorBoundary>
       </main>
 
       <nav className="tabbar" aria-label="Tabs">

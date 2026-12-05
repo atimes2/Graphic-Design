@@ -2,14 +2,15 @@
   "name": "spins",
   "private": true,
   "version": "1.0.0",
-  "description": "Spins — an ad-free, private Spotify listening stats app",
+  "description": "Spins \u2014 an ad-free, private Spotify listening stats app",
   "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 5173",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 5173",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build:demo-page": "tsc --noEmit && node scripts/build-demo-page.mjs"
   },
   "dependencies": {
     "@fontsource-variable/hanken-grotesk": "5.1.0",

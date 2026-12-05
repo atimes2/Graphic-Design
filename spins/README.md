@@ -53,6 +53,8 @@ It's a static site (`npm run build` → `dist/`), so any static host works. Reme
 - **Vercel / Netlify / Cloudflare Pages**: set the root directory to `spins`, build command `npm run build`, output `dist`.
 - **GitHub Pages**: run the *Deploy Spins to GitHub Pages* workflow from the Actions tab (it builds with the right sub-path). Enable Pages → *GitHub Actions* as the source first. Pages on a private repo needs a paid GitHub plan.
 
+- **Shareable demo page**: `npm run build:demo-page` writes `dist-demo/spins-demo.html`, one self-contained file (no login, made-up data) you can host anywhere that takes a single HTML page.
+
 Once deployed, open it on your phone and use *Add to Home Screen*. It installs like an app and opens offline with your saved stats.
 
 ## Development

@@ -1,5 +1,6 @@
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, MemoryRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Layout } from "./components/Layout";
+import { DEMO_ONLY } from "./lib/config";
 import { useStore } from "./lib/store";
 import { ArtistPage, TrackPage } from "./pages/Detail";
 import { GenresPage } from "./pages/Genres";
@@ -13,12 +14,15 @@ import { TopAlbumsPage } from "./pages/TopAlbums";
 import { TopArtistsPage } from "./pages/TopArtists";
 import { TopTracksPage } from "./pages/TopTracks";
 
+// The embedded demo keeps navigation in memory so it never touches the host page's URL.
+const Router = DEMO_ONLY ? MemoryRouter : HashRouter;
+
 export function App() {
   const { mode } = useStore();
   if (mode === "loading") return <div style={{ minHeight: "100dvh", display: "grid", placeItems: "center" }}><span className="spinner" /></div>;
   if (mode === "onboarding") return <Onboarding />;
   return (
-    <HashRouter>
+    <Router>
       <Layout>
         <Routes>
           <Route path="/" element={<OverviewPage />} />
@@ -35,6 +39,6 @@ export function App() {
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Layout>
-    </HashRouter>
+    </Router>
   );
 }

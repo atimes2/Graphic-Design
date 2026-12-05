@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { Artwork } from "../components/Artwork";
 import { IconAlbum, IconChart, IconClock, IconGenre, IconUpload } from "../components/icons";
 import { PageHead, SectionHead, Segmented } from "../components/ui";
+import { DEMO_ONLY } from "../lib/config";
 import { clientIdFromEnv, getClientId, redirectUri, setClientId } from "../lib/auth";
 import { allPlays, wipeEverything } from "../lib/db";
 import { pickImage } from "../lib/enrich";
@@ -48,10 +49,14 @@ export function SettingsPage() {
         {me.data && <Artwork name={me.data.display_name ?? "You"} src={pickImage(me.data.images, 64)} round size={48} />}
         <div style={{ minWidth: 0 }}>
           <b>{mode === "demo" ? "Demo mode" : me.data?.display_name ?? "Spotify account"}</b>
-          <div className="muted small">{mode === "demo" ? "Exploring with made-up listening data." : "Connected to Spotify"}</div>
+          <div className="muted small">{DEMO_ONLY
+              ? "This is the shareable demo, with three years of made-up listening. To see your own stats, run Spins with your Spotify app (see the README)."
+              : mode === "demo"
+                ? "Exploring with made-up listening data."
+                : "Connected to Spotify"}</div>
         </div>
         <div className="spacer" />
-        {mode === "demo" ? (
+        {DEMO_ONLY ? null : mode === "demo" ? (
           <button className="btn primary small" onClick={exitDemo}>
             Leave demo
           </button>
@@ -83,6 +88,8 @@ export function SettingsPage() {
         />
       </div>
 
+      {!DEMO_ONLY && (
+        <>
       <SectionHead title="Spotify app" />
       <div className="panel stack">
         <span className="muted small">
@@ -137,6 +144,8 @@ export function SettingsPage() {
         </div>
         <span className="muted small">Backups re-import on the Import page like any Spotify export.</span>
       </div>
+        </>
+      )}
 
       <p className="muted small" style={{ marginTop: 32 }}>
         Spins is not affiliated with Spotify. No ads, no analytics, no accounts.
